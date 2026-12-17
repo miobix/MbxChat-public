@@ -1,13 +1,13 @@
 # STATUS (living state: rewrite in place, prune finished steps)
 
-**Phase:** SPEC §8 units 0-12 are done (cycles 1-3, then unit 12). The bot is in use; work from here is
-shaped by that use. New work starts as a SPEC change plus a branch and PR on this repository.
+**Phase:** SPEC §8 units 0-14 are done (cycles 1-3, then units 12-14; 13 and 14 fixed audit items 1-2, 4-6, 9-10).
+The bot is in use; work from here is shaped by that use. New work starts as a SPEC change plus a branch and PR on
+this repository.
 
-**Unit 13 (backup retry, stale edit; audit items 1-2) is in review.** Phone check: tap ✏️ on a chunk, then
-Approve it, then send any text: the bot offers "Capture this?" instead of taking it as the edit.
+**Phone check still open (unit 13):** tap ✏️ on a chunk, then Approve it, then send any text: the bot offers
+"Capture this?" instead of taking it as the edit.
 
-**Unit 14 (audit items 4, 5, 6, 9, 10) is in review**, stacked on unit 13: merge 13 first. Open decision
-(user): item 5's required DB password was left out (see DECISIONS, unit 14).
+**Open decision (user):** audit item 5's required DB password was left out (reasons in DECISIONS, unit 14).
 
 **Next:** the rest of `docs/AUDIT_2026-12-17.md` stays recorded for later sessions; delete the file once nothing in
 it is wanted.
