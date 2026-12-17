@@ -3,8 +3,12 @@
 **Phase:** SPEC §8 units 0-12 are done (cycles 1-3, then unit 12). The bot is in use; work from here is
 shaped by that use. New work starts as a SPEC change plus a branch and PR on this repository.
 
-**Next: the user picks from `docs/AUDIT_2026-12-17.md`** (blind audit, 46 findings in four tiers plus ponytail).
-Picked items become units; delete the audit file once they are done.
+**Unit 13 (backup retry, stale edit; audit items 1-2) is in review.** Phone check: tap ✏️ on a chunk, then
+Approve it, then send any text: the bot offers "Capture this?" instead of taking it as the edit.
+
+**Next: unit 14**, audit items 4, 5, 6, 9 and 10 (Anki escaping, Grafana role and required DB password, practice
+races, deleted grammar items, transient Anki errors). The rest of `docs/AUDIT_2026-12-17.md` stays recorded for
+later sessions; delete the file once nothing in it is wanted.
 
 **For the user, later:** proofread g67-g84 in `evals/grader_set.md`.
 
@@ -60,7 +64,7 @@ this public repository (unit 11) are the public face. Each step's reasons are in
 - Compose (`name: mbxchat`, `restart: unless-stopped`): `bot` (health `127.0.0.1:8005`), `mcp`
   (tool server on the bot's image, compose network only, `mcp:8006/mcp`), `db`
   (`127.0.0.1:5434`, user and database `mbxchat`), `phoenix` (`127.0.0.1:6006`, auth off),
-  `backup` (`pg_dump` every 24 h from container start to `./backups`, newest 14; restore in
+  `backup` (one `pg_dump` per UTC day to `./backups`, checked every 5 min so a failure retries, newest 14; restore in
   README, proved in each hardening pass). **Rebuild with plain `docker compose up -d --build`**:
   naming only `bot` leaves `mcp` on old code. Rebuilds leave dangling images:
   `docker image prune -f --filter label=com.docker.compose.project=mbxchat`.
@@ -93,7 +97,7 @@ this public repository (unit 11) are the public face. Each step's reasons are in
 - Evals: on the host (`requirements-eval.txt`, `PYTHONUTF8=1` when output goes to a file):
   `evals.grader_eval`, `evals.capture_side_by_side`, `evals.tool_calling`; needing `mcp`: the
   `eval-in-container` skill (`evals.capture_ab`). Results in `evals/results/`.
-- Tests: 159 passing (`.venv/Scripts/python -m pytest tests -q`), need
+- Tests: 161 passing (`.venv/Scripts/python -m pytest tests -q`), need
   `docker compose up -d --wait db`; Telegram, Anki, model, krdict HTTP and MbxRead faked.
 - Content: one `item` table (kinds grammar, sentence, word, term). Public pools (`data/`) are
   upserted at every bot start; MbxRead terms via `MBXREAD_URL=http://127.0.0.1:8002

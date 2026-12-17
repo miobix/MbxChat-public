@@ -54,9 +54,9 @@ def keyboard(*rows: list[tuple[str, str]]) -> InlineKeyboardMarkup:
     )
 
 
-def copy_button(label: str, text: str) -> InlineKeyboardMarkup:
+def copy_button(label: str, text: str, *rows: list[tuple[str, str]]) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
-        [[InlineKeyboardButton(label, copy_text=CopyTextButton(text[:COPY_TEXT_LIMIT]))]]
+        [[InlineKeyboardButton(label, copy_text=CopyTextButton(text[:COPY_TEXT_LIMIT]))], *keyboard(*rows).inline_keyboard]
     )
 
 

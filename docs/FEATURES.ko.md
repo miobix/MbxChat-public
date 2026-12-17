@@ -218,7 +218,7 @@ flowchart LR
 ## 전달
 
 - **테스트는 오프라인으로:** 텔레그램, 모델, krdict, AnkiConnect, MbxRead는 가짜이고, 테스트마다 버리는 Postgres
-  데이터베이스를 씁니다. 테스트 159개.
+  데이터베이스를 씁니다. 테스트 161개.
 - **모든 풀 리퀘스트에 CI:** 테스트 묶음, 경보 규칙 테스트, 이미지 빌드, 데모 빌드. 데모는 `main`에서 GitHub
   Pages로 배포됩니다.
 - **고정된 입력:** Docker 이미지는 digest로, GitHub Actions는 커밋 SHA로, Python 의존성은 해시와 함께 고정하고,

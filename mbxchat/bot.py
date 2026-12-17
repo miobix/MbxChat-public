@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from datetime import datetime
 
 from langgraph.types import Command
@@ -54,9 +55,12 @@ async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_html(HELP)
 
 
+EDIT_TTL = 600  # seconds a pending ✏️ edit waits for its text
+
+
 async def free_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if editing := context.chat_data.pop("editing", None):
-        await _finish_edit(update, context, *editing)
+    editing = context.chat_data.pop("editing", None)
+    if editing and time.monotonic() - editing[3] < EDIT_TTL and await _finish_edit(update, context, *editing[:3]):
         return
     session = await asyncio.to_thread(practice.current_session)
     if session and (p := await asyncio.to_thread(practice.waiting, session)):
@@ -210,6 +214,7 @@ async def ping_step(app: Application) -> None:
     if paused and datetime.fromisoformat(paused) > at or await asyncio.to_thread(practice.current_session):
         return
     session = await asyncio.to_thread(practice.open_session)
+    app.chat_data.get(config.TELEGRAM_ALLOWED_USER_ID, {}).pop("editing", None)  # a new prompt ends a pending edit
     await _send_prompt(app.bot, config.TELEGRAM_ALLOWED_USER_ID, session, "🔔 Practice time.\n\n")
 
 
@@ -329,6 +334,7 @@ async def on_save(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def practice_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     session = await asyncio.to_thread(practice.open_session)
+    context.chat_data.pop("editing", None)
     await _send_prompt(context.bot, update.message.chat_id, session)
 
 
@@ -383,6 +389,7 @@ async def on_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
     await asyncio.to_thread(practice.skip, p["id"])
     await query.edit_message_text(f"⏭ <s>{esc(p['en'])}</s>", parse_mode=ParseMode.HTML)
+    context.chat_data.pop("editing", None)
     await _send_prompt(context.bot, query.message.chat_id, session)
 
 
@@ -487,10 +494,17 @@ async def on_chunk(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if action == "ed":
         await query.answer()
         # ponytail: in memory, a restart forgets it; tap ✏️ again. Persist if that bites.
-        context.chat_data["editing"] = (capture_id, i, query.message.message_id)
+        context.chat_data["editing"] = (capture_id, i, query.message.message_id, time.monotonic())
         await query.message.reply_html(
-            "Tap to copy, edit it, and send it back:", reply_markup=copy_button("📋 Copy chunk", chunk["ko"])
+            "Tap to copy, edit it, and send it back within 10 minutes:",
+            reply_markup=copy_button("📋 Copy chunk", chunk["ko"], [("✖ Cancel edit", f"ch:{capture_id}:{i}:cx")]),
         )
+        return
+    if (context.chat_data.get("editing") or ())[:2] == (capture_id, i):
+        del context.chat_data["editing"]
+    if action == "cx":
+        await query.answer()
+        await query.edit_message_text("✖ Edit cancelled; the chunk's buttons still work.")
         return
     approved = action == "ok"
     await query.answer("Saved" if approved else None)
@@ -499,17 +513,18 @@ async def on_chunk(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await _run(context, query.message.chat_id, capture_id, Command(resume={"action": "ok" if approved else "skip"}))
 
 
-async def _finish_edit(update: Update, context, capture_id: int, i: int, card_id: int) -> None:
+async def _finish_edit(update: Update, context, capture_id: int, i: int, card_id: int) -> bool:
+    """False when the chunk is no longer pending, so the text is routed as usual."""
     chunk = await _pending(context, capture_id, i)
     if chunk is None:
-        await update.message.reply_html("That chunk was already handled.")
-        return
+        return False
     text = update.message.text.strip()
     await context.bot.edit_message_text(
         f"✏️ <b>{esc(text)}</b>  {esc(chunk['gloss'])}", chat_id=update.message.chat_id,
         message_id=card_id, parse_mode=ParseMode.HTML,
     )
     await _run(context, update.message.chat_id, capture_id, Command(resume={"action": "edit", "ko": text}))
+    return True
 
 
 MAX_CHOICES = 10
@@ -677,7 +692,7 @@ def build_app(token: str, graph=None) -> Application:
     app.add_handler(CallbackQueryHandler(on_ask, pattern=r"^ask:\d+$", block=False))
     app.add_handler(CallbackQueryHandler(on_save, pattern=r"^sv:", block=False))
     app.add_handler(CallbackQueryHandler(on_capture, pattern=r"^cap:", block=False))  # long on CPU
-    app.add_handler(CallbackQueryHandler(on_chunk, pattern=r"^ch:\d+:\d+:(ok|ed|sk)$"))
+    app.add_handler(CallbackQueryHandler(on_chunk, pattern=r"^ch:\d+:\d+:(ok|ed|sk|cx)$"))
     app.add_handler(CallbackQueryHandler(on_word, pattern=r"^wd:\d+:(ok|sk)$"))
     app.add_handler(CallbackQueryHandler(on_demo, pattern=r"^demo:"))
     app.add_handler(CallbackQueryHandler(on_grammar, pattern=r"^(gram|known|unknown):\d+$"))

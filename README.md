@@ -121,7 +121,8 @@ service on that port works as is, and both apps share one copy of the model.
 The bot handles text only; voice messages are out of scope.
 
 **Backups and moving machines:** the `backup` service writes `mbxchat-<date>.dump` (`pg_dump -Fc`) daily into
-`BACKUP_DIR` and keeps the newest 14 (`docker compose logs backup` shows each run). The database holds the captures,
+`BACKUP_DIR` and keeps the newest 14; a failed dump (say, the database still starting) is retried every 5 minutes
+until the day's dump exists (`docker compose logs backup` shows each dump and the first failure). The database holds the captures,
 answers and mistake memory, which exist nowhere else, so copy the dumps off the machine. To restore: clone, copy
 `.env`, then
 

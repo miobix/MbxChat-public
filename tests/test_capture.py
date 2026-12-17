@@ -1,4 +1,5 @@
 import asyncio
+import time
 from unittest.mock import AsyncMock, MagicMock
 
 import psycopg
@@ -232,6 +233,39 @@ def test_buttons_and_edit_walk_through_every_chunk(offline, graph, db_url):
     asyncio.run(bot.on_chunk(update, context))
     assert _sent(context)[-1] == "Done: 2 chunks saved. Anki is closed: 2 cards queued, sent once it opens."
     assert _chunks(db_url) == [("다음 주로 미루다",), ("회의가 미뤄지다",)]
+
+
+def _say(context, text):
+    msg = MagicMock(chat_id=1001, text=text)
+    msg.reply_html = AsyncMock()
+    asyncio.run(bot.free_text(MagicMock(message=msg), context))
+    return msg
+
+
+def test_approving_or_cancelling_ends_a_pending_edit(offline, graph):
+    context = _context(graph)
+    cid = capture.new_capture("x")
+    asyncio.run(bot._run(context, 1001, cid, {"text": "x"}))
+    asyncio.run(bot.on_chunk(_tap(f"ch:{cid}:0:ed")[0], context))
+    asyncio.run(bot.on_chunk(_tap(f"ch:{cid}:0:ok")[0], context))
+    assert "editing" not in context.chat_data
+    asyncio.run(bot.on_chunk(_tap(f"ch:{cid}:1:ed")[0], context))
+    update, q = _tap(f"ch:{cid}:1:cx")
+    asyncio.run(bot.on_chunk(update, context))
+    assert "editing" not in context.chat_data
+    assert q.edit_message_text.await_args.args[0].startswith("✖ Edit cancelled")
+    assert _say(context, "저는 학생이에요").reply_html.await_args.args[0] == "Capture this?"
+
+
+def test_an_old_or_handled_edit_lets_the_text_through(offline, graph):
+    context = _context(graph)
+    cid = capture.new_capture("x")
+    asyncio.run(bot._run(context, 1001, cid, {"text": "x"}))
+    for editing in [(cid, 0, 1, time.monotonic() - bot.EDIT_TTL - 1), (cid, 5, 1, time.monotonic())]:
+        context.chat_data["editing"] = editing
+        assert _say(context, "저는 학생이에요").reply_html.await_args.args[0] == "Capture this?"
+        assert "editing" not in context.chat_data
+    context.bot.edit_message_text.assert_not_awaited()
 
 
 def test_a_stale_button_is_already_handled(offline, graph):
