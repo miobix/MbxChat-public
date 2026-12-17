@@ -319,3 +319,7 @@ Checked with the `hardening-pass` skill, every area listed, including the ones w
 - **Chunks moved to `MbxChat::Chunks`.** Words and chunks were already in different decks, but chunks sat in the parent `MbxChat`, which Anki studies together with `MbxChat::Words`. Default `ANKI_DECK` is now `MbxChat::Chunks`; the 13 existing chunk cards were moved once with AnkiConnect `changeDeck` (parent deck now empty).
 - **Demo smoke test:** `test_every_scene_renders_in_a_browser` serves `demo/` on a free port and dumps each scene's DOM with headless Chrome (reduced motion, so the replay finishes); it asserts at least two bubbles. Proved by throwing inside the bubble renderer: the test failed. Skips without Chrome locally, fails without it when `CI` is set. README and the demo page link Anki.
 - **Demo not rerecorded:** no recorded scene shows "Answer it" or a prompt with a word (the recorder runs with MbxRead off, so no terms), so the recorded flows send what they sent before.
+
+## 2026-12-17 /pause with pings off
+- **`/pause` says "Pings are off" when `PRACTICE_PINGS` is empty.** Empty is a supported setting (no scheduled pings, `/practice` still works), but `/pause` with no argument reported "on" and an empty time list. Now it names the setting. Test: `test_pause_says_off_when_no_pings_are_set`.
+- **STATUS carries the next-session audit prompt** (the blind six-agent audit as run on MbxRead, with this repo's live resources filled in) and a candidate unit: an eval audit plus a decider run in shadow mode beside the router.

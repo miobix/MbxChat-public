@@ -348,6 +348,9 @@ async def pause_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await asyncio.to_thread(practice.set_setting, "paused_until", until.isoformat())
         await update.message.reply_html(f"Pings muted until {until:%a %H:%M}. <code>/pause off</code> to undo.")
         return
+    if not config.PRACTICE_PINGS:
+        await update.message.reply_html("Pings are off (<code>PRACTICE_PINGS</code> is empty).")
+        return
     paused = await asyncio.to_thread(practice.get_setting, "paused_until")
     state = f"muted until {datetime.fromisoformat(paused):%a %H:%M}" if paused and datetime.fromisoformat(paused) > practice.now() else "on"
     times = ", ".join(f"{t:%H:%M}" for t in config.PRACTICE_PINGS)
