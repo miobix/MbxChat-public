@@ -403,3 +403,28 @@ def test_a_card_is_offered_only_for_the_word_the_question_is_about():
     ]
     for question, word, want in cases:
         assert practice.Explanation(text="", word=word).card(question) == want, question
+
+
+def test_an_answer_to_a_skipped_or_answered_prompt_is_not_recorded_and_sends_no_prompt(pool):
+    s = practice.open_session()
+    p = practice.next_prompt(s)
+    practice.skip(p["id"])
+    assert practice.record(p, "회의를 미뤄요.", GOOD) is False
+    assert not practice.get_prompt(p["id"])["answered_at"]
+    q = practice.next_prompt(s)
+    assert practice.record(q, "회의를 미뤄요.", GOOD) is True
+    context = _context()
+    asyncio.run(bot._answer(context, _message("회의를 미뤄요"), q))
+    assert "Not recorded" in context.bot.send_message.return_value.edit_text.await_args.args[0]
+    assert context.bot.send_message.await_count == 1  # the progress message only, no next prompt
+
+
+def test_a_weak_point_on_a_deleted_grammar_item_is_ignored(pool, db_url):
+    s = practice.open_session()
+    p = practice.next_prompt(s)
+    with psycopg.connect(db_url) as conn:
+        for _ in range(2):
+            conn.execute("INSERT INTO mistake (prompt_id, category, wrong, fix, grammar_id) "
+                         "VALUES (%s, 'particle', '가', '를', 999999)", (p["id"],))
+    assert practice.weak() == []
+    assert practice.next_prompt(s)

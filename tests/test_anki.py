@@ -134,3 +134,28 @@ def test_a_word_already_in_the_deck_is_not_added_again(fake, db_url, monkeypatch
     assert anki.push() == 2  # the two chunks; the word was a duplicate
     assert anki.word_outcome(cid) == "duplicate" and len(fake.notes) == 3
     assert anki.queued() == []
+
+
+def test_card_fields_are_escaped_but_examples_keep_their_line_breaks(fake, db_url):
+    with psycopg.connect(db_url) as conn:
+        conn.execute("UPDATE chunk SET gloss = '<img src=x onerror=alert(1)>'")
+    cid = capture.new_capture("x")
+    with psycopg.connect(db_url) as conn:
+        conn.execute("INSERT INTO word_card (capture_id, korean, english, dictionary, examples) "
+                     "VALUES (%s, '단어', '<b>word</b>', 'd', %s)", (cid, json.dumps(["a < b", "c & d"])))
+    fake.open = True
+    anki.push()
+    chunk = next(n for n in fake.notes.values() if n["modelName"] == anki.MODEL)
+    word = next(n for n in fake.notes.values() if n["modelName"] == anki.WORD_MODEL)
+    assert chunk["fields"]["Gloss"] == "&lt;img src=x onerror=alert(1)&gt;"
+    assert (word["fields"]["English"], word["fields"]["Examples"]) == ("&lt;b&gt;word&lt;/b&gt;", "a &lt; b<br>c &amp; d")
+
+
+def test_a_busy_collection_keeps_the_card_queued(monkeypatch):
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def read(self, *a): return b'{"result": null, "error": "collection is not available"}'
+    monkeypatch.setattr(anki.urllib.request, "urlopen", lambda *a, **k: Resp())
+    with pytest.raises(anki.Closed):
+        anki.invoke("modelNames")

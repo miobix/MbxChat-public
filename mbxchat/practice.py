@@ -158,6 +158,7 @@ def weak_points(conn) -> list[dict]:
         "SELECT category, (array_agg(fix ORDER BY created_at DESC))[1] AS fix, grammar_id, count(*) AS n, "
         "max(created_at) AS last, (array_agg(wrong ORDER BY created_at DESC))[1] AS wrong FROM mistake "
         "WHERE category <> 'other' AND created_at > now() - interval '30 days' "
+        "AND (grammar_id IS NULL OR grammar_id IN (SELECT id FROM item)) "
         "GROUP BY category, grammar_id, CASE WHEN grammar_id IS NULL THEN fix END "
         "HAVING count(*) >= 2 ORDER BY count(*) DESC, max(created_at) DESC"
     ).fetchall()
@@ -375,14 +376,16 @@ def schedule(step: int, verdict: str, today: date) -> tuple[int, date]:
     return (step + 1 if verdict == "correct" else step), today + timedelta(days=days)
 
 
-def record(p: dict, answer: str, g: Grade) -> None:
+def record(p: dict, answer: str, g: Grade) -> bool:
+    """False when the prompt was already answered or skipped; then nothing is recorded."""
     with _conn() as conn:
         claimed = conn.execute(
-            "UPDATE prompt SET answer = %s, grade = %s, answered_at = now() WHERE id = %s AND answered_at IS NULL",
+            "UPDATE prompt SET answer = %s, grade = %s, answered_at = now() "
+            "WHERE id = %s AND answered_at IS NULL AND NOT skipped",
             (answer, g.model_dump_json(), p["id"]),
         ).rowcount
         if not claimed:
-            return
+            return False
         if p["grammar_id"]:
             row = conn.execute("SELECT step FROM drill WHERE source = 'item' AND ref = %s", (p["grammar_id"],)).fetchone()
             step, due = schedule(row["step"] if row else 0, g.verdict, now().date())
@@ -404,6 +407,7 @@ def record(p: dict, answer: str, g: Grade) -> None:
             )
         if p["session_id"]:
             conn.execute("UPDATE session SET last_at = now() WHERE id = %s", (p["session_id"],))
+    return True
 
 
 def skip(prompt_id: int) -> None:

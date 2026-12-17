@@ -272,7 +272,9 @@ async def _answer(context, message, p: dict, late: bool = False) -> None:
         log.exception("grading prompt %s failed", p["id"])
         await progress.done(f"⚠️ Grading failed: <code>{esc(type(e).__name__)}: {esc(str(e)[:200])}</code>")
         return
-    await asyncio.to_thread(practice.record, p, answer, g)
+    if not await asyncio.to_thread(practice.record, p, answer, g):
+        await progress.done(_graded(answer, g) + "\n\n<i>Not recorded: this prompt was already answered or skipped.</i>")
+        return
     await progress.done(_graded(answer, g))
     if g.verdict == "correct":
         await message.set_reaction("👍")
