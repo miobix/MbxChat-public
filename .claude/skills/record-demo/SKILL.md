@@ -1,6 +1,6 @@
 ---
 name: record-demo
-description: Rerecord MbxChat's demo (demo/conversations.json) from the real bot handlers, then gate it - automatic checks, a human read of every kept run, drop the bad ones with a reason, preview, test. Use after any change to what the bot sends (message text, buttons, grading, capture output), when the user says "rerecord the demo", or when tests/test_demo.py fails after a UI change.
+description: Rerecord MbxChat's demo (demo/conversations.json) from the real bot handlers, then gate it - automatic checks, a human read of every kept run, drop the bad ones with a reason, preview, test. Use when a unit adds a user-facing feature worth showing (small changes to bot output do not need a rerecord; tests/test_demo.py must still pass), when the user says "rerecord the demo", or when tests/test_demo.py fails after a UI change.
 ---
 
 # record-demo

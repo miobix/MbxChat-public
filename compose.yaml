@@ -74,7 +74,7 @@ services:
     restart: unless-stopped
     logging: *logging
 
-  # Nightly pg_dump into BACKUP_DIR; keeps the newest 14 (same as MbxRead). Restore: README.
+  # Daily pg_dump into BACKUP_DIR, retried every 5 min until the day's dump exists; keeps the newest 14. Restore: README.
   backup:
     image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
     environment:
@@ -88,15 +88,21 @@ services:
       - sh
       - -c
       - |
+        failed=
         while true; do
           f=/backups/mbxchat-$$(date +%F).dump
-          if pg_dump -Fc -f $$f.tmp; then
-            mv $$f.tmp $$f && echo "backup ok: $$f"
-            ls -1t /backups/mbxchat-*.dump | tail -n +15 | xargs -r rm --
-          else
-            rm -f $$f.tmp; echo "backup FAILED"
+          if [ ! -f $$f ]; then
+            if pg_dump -Fc -f $$f.tmp 2>/tmp/err; then
+              mv $$f.tmp $$f && echo "backup ok: $$f"
+              ls -1t /backups/mbxchat-*.dump | tail -n +15 | xargs -r rm --
+              failed=
+            else
+              rm -f $$f.tmp
+              [ -z "$$failed" ] && cat /tmp/err && echo "backup FAILED, retrying every 5 minutes"
+              failed=1
+            fi
           fi
-          sleep 86400
+          sleep 300
         done
     depends_on:
       db:
