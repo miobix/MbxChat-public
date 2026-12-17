@@ -1,5 +1,7 @@
 # MbxChat: features and how they work
 
+[한국어](FEATURES.ko.md)
+
 *Reference doc: the project explainer. Setup and running are in the [README](../README.md);
 the contract is [SPEC.md](SPEC.md), the reasons are in [DECISIONS.md](DECISIONS.md).*
 
@@ -115,8 +117,54 @@ changing their meaning; Nemotron tied on verdicts but was five times slower and 
 captures. Feeding the correction model's edits to gemma as hints didn't change its scores, so
 that tier was dropped. Prompt changes go through the same set: two that read better were
 rejected because the numbers got worse (one cut false alarms from 2 to 0 but raised missed
-errors from 9 to 16). The [README](../README.md#known-problems) lists what the grader still gets
+errors from 9 to 16). [Known problems](#known-problems) lists what the grader still gets
 wrong.
+
+## Hardware
+
+The model runs where Ollama runs. Measured on the same machine with the grader set of 66
+answers (median / p90 seconds per answer):
+
+| Model | CPU | GPU |
+|---|---|---|
+| gemma4:e4b (the one used) | 11.0 / 14.0 | 1.4 / 1.7 |
+| A.X 4.0 Light | 15.5 / 18.8 | 1.6 / 1.9 |
+| Mi:dm 2.0 Mini | 4.9 / 6.6 | 0.8 / 0.9 |
+| Nemotron 3.5 Bolt | 59.9 / 74.5 | 7.0 / 8.5 |
+| Qwen3.5-4B | 17.2 / 26.5 | 2.1 / 2.8 |
+
+Quality scores are the same on both; only speed changes. On CPU a capture takes tens of
+seconds, which works but feels slow in a chat.
+
+## Known problems
+
+Each was found in testing; the reason it's still there is technical.
+
+- **The grader is soft on missing required grammar.** When a grammar prompt's answer is a fine
+  sentence that uses a near-synonym (처럼 instead of -듯이, -아서 instead of -는 바람에), the grader
+  usually says "Nearly" instead of "Not quite", and sometimes "Correct": 11 of 12 labeled items
+  were not marked wrong. Tried: two prompt rewrites and a separate "does it use the form?"
+  check, each measured on the labeled set; none passed the bar set before it ran (one cut false
+  alarms but nearly doubled missed errors). A stronger model would likely do better, and the
+  ones that fit this machine's GPU were all evaluated ([the table above](#choosing-the-model)). Further grader
+  and model changes wait for more real-use data, so they're tuned on real answers rather than
+  a 66-item set.
+- **The grader misses some honorific and connective rules** (할머니가 자고 있어요 for 주무시고
+  계세요, -아서 leading into a command) and flags about 1 in 9 correct answers. Same reason: it's
+  the best of the local models evaluated.
+- **Capture's "casual" line isn't always casual.** When the situation is a boss, client or
+  customer, the model softens the 반말 line into 요 form (4 of 12 sentences in the demo
+  recording). The polite line is right; it's the label that's off. Fixing it needs either a
+  stronger model or a rule that drops the casual line for such situations, and the bot doesn't
+  classify situations yet.
+- **The capture agent sometimes runs out of steps.** It has 6 model turns to call its tools and
+  submit; one recording run hit that limit on 2 of 6 sentences, the next on 0 of 12. It
+  reports a clear error and nothing is saved. Not reproduced since, so not diagnosed.
+- **Spacing-only fixes still count as correct.** Grading compares sentences with spaces
+  removed, so 집에가서 → 집에 가서 keeps a "Correct". The slip is still recorded in the mistake
+  memory and shows in `/weak`.
+- **A pending ✏️ edit lives in memory:** restarting the bot during a chunk edit forgets
+  the edit; tapping ✏️ again starts it over.
 
 ## Architecture
 
@@ -189,7 +237,7 @@ that kept praising an answer after the verdict was lowered. Both are fixed.
 ## Delivery
 
 - **Tests run offline:** Telegram, the model, krdict, AnkiConnect and MbxRead are faked; each
-  test gets a throwaway Postgres database. 153 tests.
+  test gets a throwaway Postgres database. 159 tests.
 - **CI on every pull request:** the test suite, the alert rule tests, the image build and the
   demo build; the demo deploys to GitHub Pages from `main`.
 - **Pinned inputs:** Docker images by digest, GitHub Actions by commit SHA, Python dependencies
@@ -205,3 +253,17 @@ that kept praising an answer after the verdict was lowered. Both are fixed.
 Python 3.14, python-telegram-bot, LangGraph (Postgres checkpointer), LangChain + Ollama,
 MCP (FastMCP + langchain-mcp-adapters), kiwipiepy, Postgres 18, Arize Phoenix
 (OpenTelemetry), Prometheus, Alertmanager, Grafana, Docker Compose, GitHub Actions + Pages.
+
+## Layout
+
+```
+mbxchat/        the bot: handlers, capture graph and agent, practice, grader, MCP server, metrics
+data/           public content pools (NIKL grammar and vocabulary, refreshers, sentences)
+evals/          labeled sets, eval harnesses, results
+demo/           the recorded demo page, its recordings and the recorder
+monitoring/     Prometheus config and alert rule (with tests), Grafana dashboard
+tests/          offline test suite
+docs/           features, spec, decision log, status, data provenance
+compose.yaml    bot + MCP server + Postgres + backup + Phoenix + Prometheus + Alertmanager + Grafana
+Dockerfile      the bot image; .dockerignore is an allowlist
+```
