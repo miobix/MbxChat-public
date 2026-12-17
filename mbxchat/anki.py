@@ -11,6 +11,7 @@ import psycopg
 
 from mbxchat import config
 from mbxchat.capture import _kiwi
+from mbxchat.ui import esc
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +43,8 @@ def invoke(action: str, **params):
     except OSError as e:
         raise Closed(str(e)) from e
     if answer.get("error"):
+        if "collection is not available" in answer["error"]:  # profile picker or a sync: try again later
+            raise Closed(answer["error"])
         raise RuntimeError(answer["error"])
     return answer["result"]
 
@@ -104,11 +107,11 @@ def _push_words(conn) -> int:
         duplicate = False
         try:
             found = invoke("findNotes", query=f"tag:{tag}")
-            if not found and (found := invoke("findNotes", query=f'"deck:{_quote(deck)}" "Korean:{_quote(korean)}"')):
+            if not found and (found := invoke("findNotes", query=f'"deck:{_quote(deck)}" "Korean:{_quote(esc(korean))}"')):
                 duplicate = True
             note_id = found[0] if found else invoke("addNote", note={
                 "deckName": deck, "modelName": WORD_MODEL, "tags": [tag],
-                "fields": dict(zip(WORD_FIELDS, [english, korean, dictionary, "<br>".join(examples)])),
+                "fields": dict(zip(WORD_FIELDS, [*map(esc, (english, korean, dictionary)), "<br>".join(map(esc, examples))])),
                 "options": {"allowDuplicate": True},
             })
         except RuntimeError as e:
@@ -137,7 +140,7 @@ def _push_chunks(conn) -> int:
             found = invoke("findNotes", query=f"tag:{tag}")
             note_id = found[0] if found else invoke("addNote", note={
                 "deckName": config.ANKI_DECK, "modelName": MODEL, "tags": [tag],
-                "fields": dict(zip(FIELDS, [gloss, blank(ko, sentence), ko, sentence, register])),
+                "fields": dict(zip(FIELDS, map(esc, [gloss, blank(ko, sentence), ko, sentence, register]))),
                 "options": {"allowDuplicate": True},
             })
         except RuntimeError as e:

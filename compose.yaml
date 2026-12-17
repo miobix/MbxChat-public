@@ -171,7 +171,7 @@ services:
     environment:
       # Localhost only, like Phoenix: no login.
       GF_AUTH_ANONYMOUS_ENABLED: "true"
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer  # dashboards are provisioned from files; Admin could add a datasource for db
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/mbxchat.json
     ports:

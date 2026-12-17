@@ -237,7 +237,7 @@ that kept praising an answer after the verdict was lowered. Both are fixed.
 ## Delivery
 
 - **Tests run offline:** Telegram, the model, krdict, AnkiConnect and MbxRead are faked; each
-  test gets a throwaway Postgres database. 161 tests.
+  test gets a throwaway Postgres database. 165 tests.
 - **CI on every pull request:** the test suite, the alert rule tests, the image build and the
   demo build; the demo deploys to GitHub Pages from `main`.
 - **Pinned inputs:** Docker images by digest, GitHub Actions by commit SHA, Python dependencies
