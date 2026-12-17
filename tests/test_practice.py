@@ -270,6 +270,14 @@ def test_pause_mutes_pings(pool, monkeypatch):
     app.bot.send_message.assert_not_awaited()
 
 
+def test_pause_says_off_when_no_pings_are_set(monkeypatch):
+    monkeypatch.setattr(config, "PRACTICE_PINGS", [])
+    update = MagicMock()
+    update.message.reply_html = AsyncMock()
+    asyncio.run(bot.pause_cmd(update, MagicMock(args=[])))
+    assert update.message.reply_html.await_args.args[0].startswith("Pings are off")
+
+
 # --- routing free text in a session ----------------------------------------------------------------
 
 def _no_model(*a, **k):
