@@ -428,3 +428,61 @@ def test_a_weak_point_on_a_deleted_grammar_item_is_ignored(pool, db_url):
                          "VALUES (%s, 'particle', '가', '를', 999999)", (p["id"],))
     assert practice.weak() == []
     assert practice.next_prompt(s)
+
+
+def test_a_korean_question_is_offered_unless_the_task_asks_one(monkeypatch):
+    monkeypatch.setattr(practice, "ask", _no_model)
+    assert practice.route({"en": "-는데"}, "는데 뭐예요?") == "question"
+    assert practice.route({"en": "Need anything?"}, "뭐 필요한 거 있어?") == "answer"
+
+
+def test_undo_voids_the_latest_answer_and_restores_the_ladder(pool, db_url):
+    def rows():
+        with psycopg.connect(db_url) as conn:
+            return (conn.execute("SELECT step, due, last_verdict, times FROM drill").fetchall(),
+                    conn.execute("SELECT count(*) FROM mistake").fetchone()[0])
+
+    s = practice.open_session()
+    first = practice.next_prompt(s)
+    assert practice.record(first, "회의를 미뤄요.", GOOD)
+    before = rows()
+    second = practice.next_prompt(s)
+    with psycopg.connect(db_url) as conn:
+        conn.execute("UPDATE prompt SET grammar_id = %s WHERE id = %s", (first["grammar_id"], second["id"]))
+    assert practice.record(practice.get_prompt(second["id"]), "회의가 미뤄요.", BAD)
+    assert rows() != before
+    assert not practice.undo(first["id"])  # no longer the latest
+    assert practice.undo(second["id"])
+    assert rows() == before and not practice.undo(second["id"])
+
+
+def test_a_prompt_that_failed_to_send_is_not_waiting(pool):
+    s = practice.open_session()
+    broken = MagicMock(send_message=AsyncMock(side_effect=OSError("down")))
+    with pytest.raises(OSError):
+        asyncio.run(bot._send_prompt(broken, 1001, s))
+    assert practice.waiting(s) is None
+
+
+def test_a_skipped_prompt_cannot_be_graded_late(pool):
+    context = _context()
+    p = practice.next_prompt(practice.open_session())
+    practice.skip(p["id"])
+    update = MagicMock()
+    q = update.callback_query
+    q.answer, q.message.delete, q.data = AsyncMock(), AsyncMock(), f"late:{p['id']}"
+    asyncio.run(bot.on_late(update, context))
+    q.answer.assert_awaited_with("Already handled")
+
+
+def test_a_fix_inside_another_word_does_not_count():
+    assert practice._has_word("저는 안 가요.", "안")
+    assert not practice._has_word("안녕하세요.", "안")
+
+
+@pytest.mark.parametrize("arg,expected", [("0m", "back on"), ("soon", "Didn't understand"), ("99999d", "muted until")])
+def test_pause_handles_zero_huge_and_unknown(db_url, monkeypatch, arg, expected):
+    update = MagicMock()
+    update.message.reply_html = AsyncMock()
+    asyncio.run(bot.pause_cmd(update, MagicMock(args=[arg])))
+    assert expected in update.message.reply_html.await_args.args[0]

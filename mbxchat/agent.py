@@ -52,7 +52,7 @@ def submit_sentence(casual: str, polite: str, note: str) -> str:
 def _llm():
     return ChatOllama(
         model=config.CAPTURE_MODEL, base_url=config.OLLAMA_URL, temperature=0.2, reasoning=False,
-        callbacks=[metrics.MODEL],
+        callbacks=[metrics.MODEL], client_kwargs={"timeout": config.MODEL_TIMEOUT},
     )
 
 

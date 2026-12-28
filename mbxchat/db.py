@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS setting (
     value text NOT NULL
 );
 ALTER TABLE chunk ADD COLUMN IF NOT EXISTS anki_note_id bigint;
+ALTER TABLE prompt ADD COLUMN IF NOT EXISTS drill_before jsonb;
 ALTER TABLE chunk ADD COLUMN IF NOT EXISTS anki_error text;
 ALTER TABLE chunk ADD COLUMN IF NOT EXISTS uid uuid NOT NULL DEFAULT gen_random_uuid();
 ALTER TABLE capture ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'sentence';

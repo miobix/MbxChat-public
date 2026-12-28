@@ -76,7 +76,7 @@ class State(TypedDict, total=False):
 def ask(schema: type[BaseModel], system: str, user: str, model: str | None = None) -> BaseModel:
     llm = ChatOllama(
         model=model or config.CAPTURE_MODEL, base_url=config.OLLAMA_URL, temperature=0.2, reasoning=False,
-        callbacks=[metrics.MODEL],
+        callbacks=[metrics.MODEL], client_kwargs={"timeout": config.MODEL_TIMEOUT},
     ).with_structured_output(schema, method="json_schema")
     try:
         return _clean(schema, llm.invoke([("system", system), ("human", user)]))

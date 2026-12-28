@@ -15,6 +15,7 @@ MCP_URL = os.getenv("MCP_URL", "http://127.0.0.1:8006/mcp").strip()
 
 # Capture model (SPEC §6, §7c). The ID is Ollama's digest prefix, checked at startup.
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").strip()
+MODEL_TIMEOUT = 300  # seconds per call; generous for CPU, so a hung Ollama still ends
 CAPTURE_MODEL = os.getenv("CAPTURE_MODEL", "gemma4:e4b").strip()
 CAPTURE_MODEL_ID = os.getenv("CAPTURE_MODEL_ID", "dc35e8d9c606").strip()
 GRADER_MODEL = os.getenv("GRADER_MODEL", CAPTURE_MODEL).strip()

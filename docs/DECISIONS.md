@@ -367,3 +367,12 @@ Checked with the `hardening-pass` skill, every area listed, including the ones w
 - **Group floor:** the rubric's verdict follows the error category closely. Deriving the verdict in code from the category of each issue is worth one experiment; the 59 is computed on the same labels, so it is an upper bound.
 - **Split:** odd ids `tune`, even ids `confirm` (33 each; gemma 22 and 21 on verdict). Earlier prompt variants were tried on all 66, so `confirm` is clean only from here on.
 - **Probes:** 18 rephrased correct answers, two runs, 2 and 3 flagged. One flag rewrites a correct 자는 바람에 into the ungrammatical 잔 바람에. Provisional until the probes are proofread.
+
+## 2026-12-28 Unit 17: audit C (stuck states and stray grading)
+- **Scope:** audit items 3, 7, 8, 11, 16, 17, 20, 21, 24, 26, 27. Grading quality (12-15) is left for its own unit.
+- **Retry instead of reordering the card (3):** the card still shows ✅ at the tap; a failure posts `↻ Retry`, which resumes the checkpoint. It covers save and send failures alike.
+- **Undo (7) voids, it does not reopen:** the prompt is marked skipped and the next prompt stays. Only the latest answer, since restoring an older ladder step would overwrite later ones (`prompt.drill_before`).
+- **A Korean question (7)** is offered as a choice unless the task sentence is itself a question.
+- **Weak spelling points (17)** clear only when the fix stands on morpheme boundaries.
+- **Model calls time out at 300 s (24).**
+- **Known flaky test:** `test_pool_sentences_run_out_into_generated_prompts` fails rarely, when the first random grammar prompt uses the only remaining sentence's point. Seen once in 14 runs; not changed here.
