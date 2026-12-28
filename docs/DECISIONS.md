@@ -358,3 +358,12 @@ Checked with the `hardening-pass` skill, every area listed, including the ones w
 - **`ModelDown`** on a new gauge `mbxchat_ollama_up`, probed at scrape time. It also requires the models to be listed, because an empty Ollama on the same port answers too.
 - **Left out of `/health`:** the Docker healthcheck would mark the bot unhealthy for a fault a restart of the bot cannot fix.
 - **Alerts are sent once** (user), for `BotDown` too; they repeated every 4 h. Grouped by alert name, so one alert joining does not resend the other.
+
+## 2026-12-28 Unit 16: eval audit
+- **Scope:** part (1) of the candidate unit. The decider shadow trial is not included.
+- **Harness bug, fixed:** `corrected_ok` stripped spaces, so an unchanged answer passed the 3 spacing items. Spacing-only fixes are now matched with spaces kept. Model scores on the saved runs are unchanged; only the do-nothing floor moves (21 to 18).
+- **Floors (66 items):** verdict: always `minor` 31, most common per task 37, most common per error group 59 (the group is hidden from the grader); gemma 43. Flag agreement: always flag 48; gemma 55. Correction: unchanged answer 18; gemma 52.
+- **Paired sign tests against gemma4:e4b:** no other LLM differs significantly on verdict (p from 0.13 to 1.0). On correction, gemma beats A.X, Mi:dm and Qwen (p <= 0.004) and ties Nemotron (p = 0.45). So the 6b pick rests on correction and speed, not on verdict scores. Single runs, many tests, no multiplicity correction.
+- **Group floor:** the rubric's verdict follows the error category closely. Deriving the verdict in code from the category of each issue is worth one experiment; the 59 is computed on the same labels, so it is an upper bound.
+- **Split:** odd ids `tune`, even ids `confirm` (33 each; gemma 22 and 21 on verdict). Earlier prompt variants were tried on all 66, so `confirm` is clean only from here on.
+- **Probes:** 18 rephrased correct answers, two runs, 2 and 3 flagged. One flag rewrites a correct 자는 바람에 into the ungrammatical 잔 바람에. Provisional until the probes are proofread.

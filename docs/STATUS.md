@@ -4,8 +4,8 @@
 The bot is in use; work from here is shaped by that use. New work starts as a SPEC change plus a branch and PR on
 this repository.
 
-**Unit 15** (`ModelDown` alert when Ollama or its models are unavailable): in PR. The bot's Ollama is
-MbxRead's compose container; stopping it stops this bot's model.
+Units 15 (`ModelDown` alert) and 16 (eval audit, DECISIONS) followed. The bot's Ollama is MbxRead's
+compose container; stopping it stops this bot's model.
 
 **Phone check still open (unit 13):** tap ✏️ on a chunk, then Approve it, then send any text: the bot offers
 "Capture this?" instead of taking it as the edit.
@@ -15,7 +15,7 @@ MbxRead's compose container; stopping it stops this bot's model.
 **Next:** the rest of `docs/AUDIT_2026-12-17.md` stays recorded for later sessions; delete the file once nothing in
 it is wanted.
 
-**For the user, later:** proofread g67-g84 in `evals/grader_set.md`.
+**For the user, later:** proofread g67-g84 in `evals/grader_set.md` and `evals/probe_set.md`.
 
 **On hold until there is more real-use data (user):** grader and model work.
 
@@ -28,13 +28,12 @@ Monitoring (unit 9) is Prometheus, Grafana and a `BotDown` alert; the recorded d
 this public repository (unit 11) are the public face. Each step's reasons are in DECISIONS.
 
 ## Later
-- **Candidate unit: eval audit + decider shadow trial.** (1) Audit `evals/grader_set.md` and the
-  model-choice runs before more model work: guess floors (an always-`correct` grader, the most
-  common verdict per item type), reader probes with gold answers rephrased, tune/confirm split,
-  paired sign test instead of raw score gaps. (2) Run a Strands-style decider beside the current
-  router classifier in shadow mode (both decide, the current one acts, disagreements logged and
-  judged), so routing work gets real-use data while grader work stays on hold. Reference:
+- **Candidate unit: decider shadow trial.** Run a Strands-style decider beside the current router
+  classifier in shadow mode (both decide, the current one acts, disagreements logged and judged),
+  so routing work gets real-use data while grader work stays on hold. Reference:
   https://strandsagents.com/blog/amazon-saves-millions-replacing-sonnet-with-strands-decider/
+- **Grader experiment, when model work resumes:** derive the verdict in code from each issue's
+  category (audit 2026-12-28), tuned on `tune` items only.
 - **Revisit memory with more data (user):** thresholds (2 in 30 days, one in three steered),
   tagging quality (`other` share, the 습니다 → 어요 register case), and an agent choosing the next
   drill once there are a few hundred graded answers.

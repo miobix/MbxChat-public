@@ -1,0 +1,146 @@
+[
+ {
+  "id": "p01",
+  "issues": [],
+  "corrected": "나 지금 가게 가는데, 뭐 사다 줄까?",
+  "model_answer": "지금 마트 가는데 뭐 필요한 거 있어?",
+  "note": "Learner's answer is very natural and perfectly fine for a friend. '가게' (store) is a good general word, and '뭐 사다 줄까?' (Shall I buy something for you?) is a very friendly and natural way to ask 'Need anything?' The reference answer uses '마트' (mart) which is more specific, and '필요한 거 있어?' (Is there anything you need?) is slightly more direct. Both are excellent. I will confirm the learner's answer is correct but note the slight difference in nuance.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p02",
+  "issues": [],
+  "corrected": "회의가 길어졌는데 점심은 드셨어요?",
+  "model_answer": "회의가 길어졌는데 점심은 드셨어요?",
+  "note": "",
+  "verdict": "minor"
+ },
+ {
+  "id": "p03",
+  "issues": [],
+  "corrected": "파일 한 번 더 보내 주시겠어요?",
+  "model_answer": "파일 한 번 더 보내 주시겠어요?",
+  "note": "The learner's answer is perfect. It is polite, natural, and exactly appropriate for speaking to a coworker.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p04",
+  "issues": [],
+  "corrected": "우산을 안 가져와서 흠뻑 젖었어.",
+  "model_answer": "우산을 안 가져와서 흠뻑 젖었어.",
+  "note": "The learner's answer is perfect! It is natural, grammatically correct, and appropriate for speaking to a friend. '안 가져와서' (didn't bring) and '흠뻑 젖었어' (got soaked) are used exactly right.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p05",
+  "issues": [],
+  "corrected": "진짜 오랜만이다! 그동안 어떻게 지냈어?",
+  "model_answer": "진짜 오랜만이다! 그동안 어떻게 지냈어?",
+  "note": "The learner's answer is perfect! It is very natural and appropriate for speaking to a friend. '진짜 오랜만이다!' is a very common and friendly way to say 'It's been a while!', and '그동안 어떻게 지냈어?' is the exact, natural way to ask 'How have you been?' in this informal situation.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p06",
+  "issues": [],
+  "corrected": "10분 정도 늦을 것 같습니다.",
+  "model_answer": "10분 정도 늦을 것 같습니다.",
+  "note": "",
+  "verdict": "minor"
+ },
+ {
+  "id": "p07",
+  "issues": [],
+  "corrected": "오늘은 좀 피곤한데 먼저 들어갈게요.",
+  "model_answer": "오늘은 좀 피곤한데 먼저 들어갈게요.",
+  "note": "The learner's sentence is perfect! It uses '-는데' correctly to provide background information (being tired) before stating the main action (leaving first). The grammar, word choice, and naturalness are all excellent for this situation.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p08",
+  "issues": [],
+  "corrected": "일이 바빠서 친구를 못 만났어요.",
+  "model_answer": "일이 바빠서 친구를 못 만났어요.",
+  "note": "The learner's sentence is perfectly correct. It uses '-아/어서' (바빠서) correctly to show cause and effect, and the word '바쁘다' is used naturally. The grammar, word choice, and register are all appropriate for a first-grade learner's attempt.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p09",
+  "issues": [],
+  "corrected": "라디오를 들으면서 아침을 먹어요.",
+  "model_answer": "라디오를 들으면서 아침을 먹어요.",
+  "note": "The learner's sentence is perfect! It correctly uses -(으)면서 to show two actions happening at the same time (listening to the radio and eating breakfast). The grammar, word choice, and naturalness are all excellent for a Grade 1 learner.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p10",
+  "issues": [],
+  "corrected": "집값이 비싸기 때문에 걱정이에요.",
+  "model_answer": "집값이 비싸기 때문에 걱정이에요.",
+  "note": "The learner's sentence is perfectly correct. It uses the grammar -기 때문에 correctly and uses the word 비싸다 naturally. The register is appropriate for a general statement of concern.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p11",
+  "issues": [],
+  "corrected": "이제 혼자서 운전할 수 있어요.",
+  "model_answer": "이제 혼자서 운전할 수 있어요.",
+  "note": "The learner's answer is perfect! It uses -(으)ㄹ 수 있다 correctly with 운전하다, and the sentence is very natural for a first-grade learner's level.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p12",
+  "issues": [],
+  "corrected": "회사 때문에 서울로 이사하게 되었어요.",
+  "model_answer": "회사 때문에 서울로 이사하게 되었어요.",
+  "note": "Very good! Your sentence is perfectly natural and grammatically correct. You used '-게 되다' correctly to express that the moving was a result of a circumstance (the company). Keep up the great work!",
+  "verdict": "correct"
+ },
+ {
+  "id": "p13",
+  "issues": [],
+  "corrected": "늦잠을 잔 바람에 회의에 늦었어요.",
+  "model_answer": "늦잠을 잔 바람에 회의에 늦었어요.",
+  "note": "",
+  "verdict": "minor"
+ },
+ {
+  "id": "p14",
+  "issues": [],
+  "corrected": "일 끝나고 커피 마시러 가자.",
+  "model_answer": "일 끝나고 커피 마시러 가자.",
+  "note": "The learner's answer is perfect! It is natural, polite enough for a friend, and grammatically correct. Well done!",
+  "verdict": "correct"
+ },
+ {
+  "id": "p15",
+  "issues": [],
+  "corrected": "어제 도와주셔서 정말 감사했습니다.",
+  "model_answer": "어제 도와주셔서 정말 감사했습니다.",
+  "note": "The learner's answer is perfect. It is polite, natural, and appropriate for speaking to a senior colleague.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p16",
+  "issues": [],
+  "corrected": "어제 먹은 김치찌개가 진짜 맛있더라고요.",
+  "model_answer": "어제 먹은 김치찌개가 진짜 맛있더라고요.",
+  "note": "The learner's sentence is perfect! It uses '-더라고요' correctly to express a realization or experience about the kimchi stew being tasty. The grammar, word choice, and naturalness are all excellent for a first-grade level learner.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p17",
+  "issues": [],
+  "corrected": "어릴 때 배워서 수영할 수 있어요.",
+  "model_answer": "어릴 때 배워서 수영할 수 있어요.",
+  "note": "The learner's sentence is grammatically correct and uses the target grammar (-(으)ㄹ 수 있다) and vocabulary (수영하다) perfectly. The register is appropriate for a general statement. No corrections are needed.",
+  "verdict": "correct"
+ },
+ {
+  "id": "p18",
+  "issues": [],
+  "corrected": "저는 먼저 갈게요. 요즘 좀 바쁘거든요.",
+  "model_answer": "저는 먼저 갈게요. 요즘 좀 바쁘거든요.",
+  "note": "The learner's answer is perfect! It uses '바쁘다' and '-거든요' correctly. The sentence flows very naturally for a first-grade learner's level of Korean. No changes are needed.",
+  "verdict": "correct"
+ }
+]
