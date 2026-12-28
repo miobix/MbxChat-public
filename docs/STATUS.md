@@ -4,6 +4,9 @@
 The bot is in use; work from here is shaped by that use. New work starts as a SPEC change plus a branch and PR on
 this repository.
 
+**Unit 15** (`ModelDown` alert when Ollama or its models are unavailable): in PR. The bot's Ollama is
+MbxRead's compose container; stopping it stops this bot's model.
+
 **Phone check still open (unit 13):** tap ✏️ on a chunk, then Approve it, then send any text: the bot offers
 "Capture this?" instead of taking it as the edit.
 

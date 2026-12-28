@@ -1,8 +1,12 @@
+import json
 import time
+import urllib.request
 
 from langchain_core.callbacks import BaseCallbackHandler
 from prometheus_client import Counter, Gauge, Histogram
 from telegram.request import HTTPXRequest
+
+from mbxchat import config
 
 GRADES = Counter("mbxchat_grades", "Answers graded, by grader tier", ["tier"])
 for _tier in ("reference", "llm"):
@@ -13,6 +17,20 @@ MODEL_SECONDS = Histogram(
 MODEL_ERRORS = Counter("mbxchat_model_errors", "Model calls that raised", ["model"])
 ERRORS = Counter("mbxchat_errors", "Unhandled errors reported in the chat")
 LAST_POLL = Gauge("mbxchat_last_poll_timestamp_seconds", "Unix time of the last completed getUpdates")
+
+
+def ollama_up() -> float:
+    """1 if Ollama answers and holds every model the bot uses, else 0."""
+    try:
+        with urllib.request.urlopen(f"{config.OLLAMA_URL}/api/tags", timeout=2) as r:
+            have = {m["name"] for m in json.load(r)["models"]}
+    except (OSError, ValueError, KeyError):
+        return 0.0
+    return float({config.CAPTURE_MODEL, config.GRADER_MODEL} <= have)
+
+
+OLLAMA_UP = Gauge("mbxchat_ollama_up", "Ollama reachable with the bot's models, checked on each scrape")
+OLLAMA_UP.set_function(ollama_up)
 
 
 class ModelMetrics(BaseCallbackHandler):

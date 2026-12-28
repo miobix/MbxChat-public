@@ -352,3 +352,8 @@ Checked with the `hardening-pass` skill, every area listed, including the ones w
 - **One claim per prompt:** `record` claims only an unanswered, unskipped prompt and returns whether it did; `_answer` shows the grade with "Not recorded: this prompt was already answered or skipped" and sends no next prompt when the claim fails. Fixes the double answer, the skip during grading and a late grade of a skipped prompt (audit item 8's grading half).
 - **Weak points ignore grammar ids no longer in `item`**, so a grammar key removed from `data/` cannot crash `/practice` and pings. Due drills already joined `item`.
 - **Tests:** 4 new; six hand mutations (each fix undone in turn) each failed its test, files restored byte-identical.
+
+## 2026-12-28 Unit 15: model alert
+- **Found:** the Ollama container stopped on 2026-12-06 and stayed off (`unless-stopped`); a capture failed on 2026-12-28 while `/health` said `ok` and no alert fired.
+- **`ModelDown`** on a new gauge `mbxchat_ollama_up`, probed at scrape time. It also requires the models to be listed, because an empty Ollama on the same port answers too.
+- **Left out of `/health`:** the Docker healthcheck would mark the bot unhealthy for a fault a restart of the bot cannot fix.

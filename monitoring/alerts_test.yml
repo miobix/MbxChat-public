@@ -40,3 +40,16 @@ tests:
         values: 0+15x40
     alert_rule_test:
       - {alertname: BotDown, eval_time: 9m, exp_alerts: []}
+
+  - name: model unreachable
+    interval: 15s
+    input_series:
+      - series: mbxchat_ollama_up{job="mbxchat", instance="bot:8005"}
+        values: 1x4 0x12
+    alert_rule_test:
+      - {alertname: ModelDown, eval_time: 2m, exp_alerts: []}
+      - alertname: ModelDown
+        eval_time: 4m
+        exp_alerts:
+          - exp_labels: {job: mbxchat, instance: "bot:8005"}
+            exp_annotations: {summary: MbxChat cannot use its model (Ollama unreachable or model missing)}

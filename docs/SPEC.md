@@ -364,6 +364,8 @@ Learner memory (Postgres, no extra model call):
 - **Compose:** `prometheus` (scrape 15 s, 30-day retention, `127.0.0.1:9090`), `grafana`
   (`127.0.0.1:3005`, no login, provisioned datasource and the `MbxChat` dashboard from
   `monitoring/grafana/`), `alertmanager` (compose network only).
+- **Alert `ModelDown`** (unit 15): `mbxchat_ollama_up == 0` for 2 minutes. The gauge is read on each
+  scrape: Ollama's `/api/tags` answers within 2 s and lists the capture and grader models.
 - **Alert `BotDown`:** `up == 0` or the last poll older than 90 s, for 1 minute. Alertmanager
   sends it, and its resolution, to the allowed chat through the Bot API with the bot's token
   (works while the bot is down). Rule tests: `monitoring/alerts_test.yml` (`promtool`, in CI).
