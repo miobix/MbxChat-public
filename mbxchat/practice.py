@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from mbxchat import config, metrics
@@ -163,12 +164,25 @@ def weak_points(conn) -> list[dict]:
         "HAVING count(*) >= 2 ORDER BY count(*) DESC, max(created_at) DESC"
     ).fetchall()
     # ponytail: "clean since" = a later correct answer on the grammar point, or the word written right.
-    return [r for r in rows if not conn.execute(
-        "SELECT 1 FROM prompt WHERE answered_at > %(last)s AND ("
-        "(%(g)s::bigint IS NOT NULL AND grammar_id = %(g)s AND grade->>'verdict' = 'correct') "
-        "OR (%(cat)s = 'spelling' AND strpos(answer, %(fix)s) > 0))",
-        {"last": r["last"], "g": r["grammar_id"], "cat": r["category"], "fix": r["fix"]},
-    ).fetchone()]
+    return [r for r in rows if not _used_cleanly(conn, r)]
+
+
+def _used_cleanly(conn, r: dict) -> bool:
+    later = conn.execute(
+        "SELECT answer, grammar_id, grade->>'verdict' AS verdict FROM prompt WHERE answered_at > %s", (r["last"],)
+    ).fetchall()
+    return any(
+        (r["grammar_id"] is not None and p["grammar_id"] == r["grammar_id"] and p["verdict"] == "correct")
+        or (r["category"] == "spelling" and _has_word(p["answer"], r["fix"]))
+        for p in later
+    )
+
+
+def _has_word(answer: str, fix: str) -> bool:
+    """`fix` occurs in `answer` starting and ending on morpheme boundaries."""
+    toks = _kiwi().tokenize(answer)
+    starts, ends = {t.start for t in toks}, {t.end for t in toks}
+    return any(m.start() in starts and m.end() in ends for m in re.finditer(re.escape(fix), answer))
 
 
 def weak() -> list[dict]:
@@ -360,7 +374,10 @@ def route(p: dict, text: str) -> str:
     are English phrases), except a single Korean word: a word heard somewhere, to capture."""
     letters = [c for c in text if c.isalpha()]
     if letters and sum("가" <= c <= "힣" for c in letters) / len(letters) >= 0.5:
-        return "capture" if len(text.split()) == 1 else "answer"
+        if len(text.split()) == 1:
+            return "capture"
+        asks = text.rstrip().endswith(("?", "？")) and not p["en"].rstrip().endswith("?")
+        return "question" if asks else "answer"  # the buttons still allow grading it
     return ask(Route, ROUTE_SYSTEM, f"Current task: {task(p)}\nMessage: {text}").kind
 
 
@@ -387,7 +404,11 @@ def record(p: dict, answer: str, g: Grade) -> bool:
         if not claimed:
             return False
         if p["grammar_id"]:
-            row = conn.execute("SELECT step FROM drill WHERE source = 'item' AND ref = %s", (p["grammar_id"],)).fetchone()
+            row = conn.execute(
+                "SELECT step, due::text, last_verdict, times FROM drill WHERE source = 'item' AND ref = %s",
+                (p["grammar_id"],),
+            ).fetchone()
+            conn.execute("UPDATE prompt SET drill_before = %s WHERE id = %s", (Jsonb(row), p["id"]))
             step, due = schedule(row["step"] if row else 0, g.verdict, now().date())
             conn.execute(
                 "INSERT INTO drill (source, ref, step, due, last_verdict, times) VALUES ('item', %s, %s, %s, %s, 1) "
@@ -408,6 +429,34 @@ def record(p: dict, answer: str, g: Grade) -> bool:
         if p["session_id"]:
             conn.execute("UPDATE session SET last_at = now() WHERE id = %s", (p["session_id"],))
     return True
+
+
+def undo(prompt_id: int) -> bool:
+    """Void the latest recorded answer: its mistakes and ladder step go. False for any older one."""
+    with _conn() as conn:
+        p = conn.execute(
+            "UPDATE prompt SET answer = NULL, grade = NULL, answered_at = NULL, skipped = true WHERE id = %s "
+            "AND id = (SELECT id FROM prompt WHERE answered_at IS NOT NULL ORDER BY answered_at DESC LIMIT 1) "
+            "RETURNING grammar_id, drill_before", (prompt_id,)
+        ).fetchone()
+        if not p:
+            return False
+        conn.execute("DELETE FROM mistake WHERE prompt_id = %s", (prompt_id,))
+        if p["grammar_id"]:
+            conn.execute("DELETE FROM drill WHERE source = 'item' AND ref = %s", (p["grammar_id"],))
+            if d := p["drill_before"]:
+                conn.execute(
+                    "INSERT INTO drill (source, ref, step, due, last_verdict, times) "
+                    "VALUES ('item', %s, %s, %s, %s, %s)",
+                    (p["grammar_id"], d["step"], d["due"], d["last_verdict"], d["times"]),
+                )
+    return True
+
+
+def unsend(prompt_id: int) -> None:
+    """The prompt never reached the chat: nothing should be graded against it."""
+    with _conn() as conn:
+        conn.execute("UPDATE prompt SET skipped = true WHERE id = %s", (prompt_id,))
 
 
 def skip(prompt_id: int) -> None:
@@ -448,7 +497,7 @@ def ping_due(at: datetime, pings: list[time], last: datetime | None) -> datetime
     return max(passed, default=None)
 
 
-_DURATION = re.compile(r"^(\d+)\s*([mhd])$")
+_DURATION = re.compile(r"^(\d{1,5})\s*([mhd])$")
 _UNITS = {"m": "minutes", "h": "hours", "d": "days"}
 
 

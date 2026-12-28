@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from langgraph.types import Command
 from telegram import BotCommandScopeChat, Update
@@ -80,6 +80,10 @@ async def on_capture(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         return
     original = query.message.reply_to_message
     text, situation = capture.split_situation(original.text if original and original.text else "")
+    if not text:
+        await query.answer("That message is gone")
+        await query.message.delete()
+        return
     await query.answer()
     shown = f"➕ <i>{esc(text)}</i>" + (f"\n📍 {esc(situation)}" if situation else "")
     await query.edit_message_text(shown, parse_mode=ParseMode.HTML)
@@ -131,6 +135,25 @@ async def _run(context, chat_id: int, capture_id: int, graph_input, progress: Pr
         if n:
             text += " " + await _to_anki()
         await context.bot.send_message(chat_id, text)
+
+
+async def _resume(context, chat_id: int, capture_id: int, command) -> None:
+    """Continue a capture after a tap; a failure leaves a button that picks up where it stopped."""
+    try:
+        await _run(context, chat_id, capture_id, command)
+    except Exception as e:
+        log.exception("capture %s failed after a tap", capture_id)
+        await context.bot.send_message(
+            chat_id, f"⚠️ Not finished: <code>{esc(type(e).__name__)}: {esc(str(e)[:200])}</code>",
+            parse_mode=ParseMode.HTML, reply_markup=keyboard([("↻ Retry", f"rs:{capture_id}")]),
+        )
+
+
+async def on_retry(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+    await query.edit_message_reply_markup(None)
+    await _resume(context, query.message.chat_id, int(query.data.removeprefix("rs:")), None)
 
 
 async def _word_to_anki(capture_id: int) -> str:
@@ -242,7 +265,11 @@ async def _send_prompt(bot, chat_id: int, session: int, lead: str = "") -> None:
         row.insert(0, ("📖 Grammar", f"{key}:gr"))
     if p["kind"] == "grammar" and p["word"]:
         row.insert(1, (f"🔤 {_bare_word(p)}", f"{key}:wd"))
-    await bot.send_message(chat_id, lead + _prompt_html(p), parse_mode=ParseMode.HTML, reply_markup=keyboard(row))
+    try:
+        await bot.send_message(chat_id, lead + _prompt_html(p), parse_mode=ParseMode.HTML, reply_markup=keyboard(row))
+    except Exception:
+        await asyncio.to_thread(practice.unsend, p["id"])
+        raise
 
 
 def _bare_word(p: dict) -> str:
@@ -275,12 +302,21 @@ async def _answer(context, message, p: dict, late: bool = False) -> None:
     if not await asyncio.to_thread(practice.record, p, answer, g):
         await progress.done(_graded(answer, g) + "\n\n<i>Not recorded: this prompt was already answered or skipped.</i>")
         return
-    await progress.done(_graded(answer, g))
+    await progress.done(_graded(answer, g), keyboard([("↩ Not my answer", f"undo:{p['id']}")]))
     if g.verdict == "correct":
         await message.set_reaction("👍")
-    session = await asyncio.to_thread(practice.open_session if late else practice.current_session)
+    session = await asyncio.to_thread(practice.current_session)
+    if late and not session:
+        session = await asyncio.to_thread(practice.open_session)
     if session:
         await _send_prompt(context.bot, message.chat_id, session)
+
+
+async def on_undo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    undone = await asyncio.to_thread(practice.undo, int(query.data.removeprefix("undo:")))
+    await query.answer("Not counted" if undone else "Only the latest answer can be undone")
+    await query.edit_message_reply_markup(None)
 
 
 ROUTE_TEXT = {"capture": "Looks like something to capture.", "question": "Looks like a question."}
@@ -351,8 +387,16 @@ async def pause_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await asyncio.to_thread(practice.set_setting, "paused_until", None)
         await update.message.reply_html("Pings are back on.")
         return
-    if span := practice.parse_duration(arg):
-        until = practice.now() + span
+    span = practice.parse_duration(arg)
+    if span is not None and not span:
+        await asyncio.to_thread(practice.set_setting, "paused_until", None)
+        await update.message.reply_html("Pings are back on.")
+        return
+    if arg and span is None:
+        await update.message.reply_html("Didn't understand. Try <code>/pause 3h</code>, <code>30m</code>, <code>2d</code> or <code>off</code>.")
+        return
+    if span:
+        until = practice.now() + min(span, timedelta(days=30))
         await asyncio.to_thread(practice.set_setting, "paused_until", until.isoformat())
         await update.message.reply_html(f"Pings muted until {until:%a %H:%M}. <code>/pause off</code> to undo.")
         return
@@ -369,6 +413,9 @@ async def on_prompt(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     _, prompt_id, action = query.data.split(":")
     p = await asyncio.to_thread(practice.get_prompt, int(prompt_id))
+    if p is None:
+        await query.answer("Already handled")
+        return
     if action == "gr":
         point = await asyncio.to_thread(grammar.get, config.DATABASE_URL, p["grammar_id"])
         await query.answer()
@@ -399,7 +446,7 @@ async def on_late(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     p = await asyncio.to_thread(practice.get_prompt, int(query.data.removeprefix("late:")))
     original = query.message.reply_to_message
-    if p is None or p["answered_at"] or original is None:
+    if p is None or p["answered_at"] or p["skipped"] or original is None:
         await query.answer("Already handled")
         await query.message.delete()
         return
@@ -472,7 +519,7 @@ async def on_word(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await query.answer("Saved" if action == "ok" else None)
     outcome = f"✅ <b>{esc(w['korean'])}</b>  {esc(w['english'])}" if action == "ok" else f"⏭ <s>{esc(w['korean'])}</s>"
     await query.edit_message_text(outcome, parse_mode=ParseMode.HTML)
-    await _run(context, query.message.chat_id, int(capture_id), Command(resume={"action": action}))
+    await _resume(context, query.message.chat_id, int(capture_id), Command(resume={"action": action}))
 
 
 async def _pending(context, capture_id: int, i: int) -> dict | None:
@@ -512,7 +559,7 @@ async def on_chunk(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await query.answer("Saved" if approved else None)
     outcome = f"✅ <b>{esc(chunk['ko'])}</b>  {esc(chunk['gloss'])}" if approved else f"⏭ <s>{esc(chunk['ko'])}</s>"
     await query.edit_message_text(outcome, parse_mode=ParseMode.HTML)
-    await _run(context, query.message.chat_id, capture_id, Command(resume={"action": "ok" if approved else "skip"}))
+    await _resume(context, query.message.chat_id, capture_id, Command(resume={"action": "ok" if approved else "skip"}))
 
 
 async def _finish_edit(update: Update, context, capture_id: int, i: int, card_id: int) -> bool:
@@ -525,7 +572,7 @@ async def _finish_edit(update: Update, context, capture_id: int, i: int, card_id
         f"✏️ <b>{esc(text)}</b>  {esc(chunk['gloss'])}", chat_id=update.message.chat_id,
         message_id=card_id, parse_mode=ParseMode.HTML,
     )
-    await _run(context, update.message.chat_id, capture_id, Command(resume={"action": "edit", "ko": text}))
+    await _resume(context, update.message.chat_id, capture_id, Command(resume={"action": "edit", "ko": text}))
     return True
 
 
@@ -691,10 +738,12 @@ def build_app(token: str, graph=None) -> Application:
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & private, free_text, block=False))  # grading
     app.add_handler(CallbackQueryHandler(on_prompt, pattern=r"^pr:\d+:(sk|st|gr|wd)$"))
     app.add_handler(CallbackQueryHandler(on_late, pattern=r"^late:\d+$", block=False))
+    app.add_handler(CallbackQueryHandler(on_undo, pattern=r"^undo:\d+$"))
     app.add_handler(CallbackQueryHandler(on_ask, pattern=r"^ask:\d+$", block=False))
     app.add_handler(CallbackQueryHandler(on_save, pattern=r"^sv:", block=False))
     app.add_handler(CallbackQueryHandler(on_capture, pattern=r"^cap:", block=False))  # long on CPU
     app.add_handler(CallbackQueryHandler(on_chunk, pattern=r"^ch:\d+:\d+:(ok|ed|sk|cx)$"))
+    app.add_handler(CallbackQueryHandler(on_retry, pattern=r"^rs:\d+$"))
     app.add_handler(CallbackQueryHandler(on_word, pattern=r"^wd:\d+:(ok|sk)$"))
     app.add_handler(CallbackQueryHandler(on_demo, pattern=r"^demo:"))
     app.add_handler(CallbackQueryHandler(on_grammar, pattern=r"^(gram|known|unknown):\d+$"))

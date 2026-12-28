@@ -83,7 +83,9 @@ def _setup(model: str, fields: list[str], front: str, back: str, deck: str) -> N
 
 
 def _quote(value: str) -> str:
-    return value.replace("\\", "\\\\").replace('"', '\\"')
+    for c in '\\"*_':  # backslash first; * and _ are search wildcards
+        value = value.replace(c, "\\" + c)
+    return value
 
 
 def push() -> int:

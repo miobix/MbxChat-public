@@ -298,3 +298,22 @@ def test_critic_keeps_only_real_fixes(monkeypatch):
     monkeypatch.setattr(capture, "ask", lambda *a: review)
     state = {"text": "t", "draft": {"casual": "a", "polite": "b"}, "findings": {"krdict": {}, "usage": {}}}
     assert capture.critic(state)["review"]["issues"] == ["먹었어요 → 드셨어요: honorific"]
+
+
+def test_a_failed_save_offers_retry_and_retry_saves(offline, graph, db_url, monkeypatch):
+    context = _context(graph)
+    context.bot.send_message = AsyncMock(return_value=MagicMock(edit_text=AsyncMock()))
+    cid = _start(graph)["configurable"]["thread_id"]
+    asyncio.run(bot.on_chunk(_tap(f"ch:{cid}:0:ok")[0], context))
+    with psycopg.connect(db_url) as conn:
+        conn.execute("ALTER TABLE chunk RENAME TO chunk_away")
+    asyncio.run(bot.on_chunk(_tap(f"ch:{cid}:1:ok")[0], context))
+    keys = context.bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard
+    assert keys[0][0].callback_data == f"rs:{cid}"
+    with psycopg.connect(db_url) as conn:
+        conn.execute("ALTER TABLE chunk_away RENAME TO chunk")
+    update, q = _tap(f"rs:{cid}")
+    q.edit_message_reply_markup = AsyncMock()
+    monkeypatch.setattr(bot.anki, "push", lambda: 0)
+    asyncio.run(bot.on_retry(update, context))
+    assert len(_chunks(db_url)) == 2

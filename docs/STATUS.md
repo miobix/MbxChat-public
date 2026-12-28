@@ -4,15 +4,15 @@
 The bot is in use; work from here is shaped by that use. New work starts as a SPEC change plus a branch and PR on
 this repository.
 
-Units 15 (`ModelDown` alert) and 16 (eval audit, DECISIONS) followed. The bot's Ollama is MbxRead's
-compose container; stopping it stops this bot's model.
+Units 15 (`ModelDown` alert) and 16 (eval audit, DECISIONS) followed, both merged. The bot's Ollama is MbxRead's
+compose container; stopping it stops this bot's model. Unit 17 fixed more audit bugs.
 
 **Phone check still open (unit 13):** tap ✏️ on a chunk, then Approve it, then send any text: the bot offers
 "Capture this?" instead of taking it as the edit.
 
 **Open decision (user):** audit item 5's required DB password was left out (reasons in DECISIONS, unit 14).
 
-**Next:** the rest of `docs/AUDIT_2026-12-17.md` stays recorded for later sessions; delete the file once nothing in
+**Next:** what is left in `docs/AUDIT_2026-12-17.md` (grading quality 12-15 first); delete the file once nothing in
 it is wanted.
 
 **For the user, later:** proofread g67-g84 in `evals/grader_set.md` and `evals/probe_set.md`.
@@ -49,10 +49,9 @@ this public repository (unit 11) are the public face. Each step's reasons are in
   "Cycle 3 hardening pass"). Checkpoints grow about 17 kB per capture, the largest unbounded
   one. Backups sit on the same disk as the database; copying them off the machine is the
   user's call.
-- **Idea for next cycle, unscoped (user): "how would a native reply to X".** Capture today is
-  "how do I say this"; this is the reverse: paste what a Korean speaker said (plus optionally
-  what the user replied) and get natural replies, as a post-conversation review ("I said A,
-  what would have gone better?"). May be out of scope; decide at cycle planning.
+- **Next feature candidate (user): chat mode.** The user chats in Korean with the bot, which
+  corrects and keeps the conversation going. Includes "how would a native reply to X" (paste what
+  a Korean speaker said, get natural replies). Entry point and correction style to be designed.
 - **Skill proposal, on hold:** `capture-smoke` (scratch-DB traced capture).
 - **Spacing corrections feel like noise (user, from real use).** Look at real graded examples
   after the trailing-punctuation diff fix has been in use for a while: part of the noise may

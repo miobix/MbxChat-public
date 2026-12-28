@@ -274,6 +274,12 @@ Plain code, no graph (one model call, no pause inside it).
   issues, model answer under a spoiler, the note (folded when long), 👍 on correct. The corrected
   line is a word diff against the answer (<s>old</s> <b>new</b>); the model answer is left out
   when it equals the corrected sentence (unit 6a).
+- **Not an answer (unit 17):** mostly-Hangul text ending in `?` gets the choice buttons, unless the
+  task's own sentence is a question. A graded reply has `[↩ Not my answer]`, which voids the latest
+  answer: its mistakes are deleted and the ladder row restored. A skipped prompt cannot be graded
+  late, and a prompt that failed to send is not waiting.
+- **Failed taps (unit 17):** if a capture step fails after ✅/⏭/✏️, the chat offers `[↻ Retry]`,
+  which continues from the graph's checkpoint.
 - **Pings:** `PRACTICE_PINGS` (default 10:00, 13:00, 17:00, 21:00) in `PRACTICE_TZ`. A ping fires
   once (the last one sent is stored in `setting`), never more than 30 min late (after
   downtime it is skipped), and not while a session is open or `/pause` is active.
