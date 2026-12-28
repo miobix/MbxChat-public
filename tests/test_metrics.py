@@ -1,4 +1,6 @@
 import asyncio
+import io
+import json
 import urllib.request
 from unittest.mock import AsyncMock
 
@@ -23,6 +25,17 @@ def test_metrics_endpoint_serves_prometheus_text(health_url):
         body = r.read().decode()
     assert 'mbxchat_grades_total{tier="reference"}' in body
     assert "mbxchat_last_poll_timestamp_seconds" in body
+
+
+@pytest.mark.parametrize("names,up", [(["gemma4:e4b"], 1), ([], 0), (None, 0)])
+def test_ollama_up_needs_an_answer_with_the_model(monkeypatch, names, up):
+    def urlopen(url, timeout):
+        if names is None:
+            raise OSError("refused")
+        return io.BytesIO(json.dumps({"models": [{"name": n} for n in names]}).encode())
+
+    monkeypatch.setattr(metrics.urllib.request, "urlopen", urlopen)
+    assert _value("mbxchat_ollama_up") == up
 
 
 def test_grades_are_counted_per_tier(monkeypatch):

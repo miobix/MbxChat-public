@@ -46,8 +46,11 @@ def db_url(monkeypatch, _template_db):
 
 
 @pytest.fixture
-def health_url():
+def health_url(monkeypatch):
+    from mbxchat import config
     from mbxchat.health import make_server
+
+    monkeypatch.setattr(config, "OLLAMA_URL", "http://127.0.0.1:1")  # /metrics probes it
 
     server = make_server("127.0.0.1", 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()

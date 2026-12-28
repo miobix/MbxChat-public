@@ -7,3 +7,10 @@ groups:
         for: 1m
         annotations:
           summary: MbxChat is down or its Telegram polling has stalled
+
+      # The bot stays healthy without its model, and every capture and LLM grade fails.
+      - alert: ModelDown
+        expr: mbxchat_ollama_up == 0
+        for: 2m
+        annotations:
+          summary: MbxChat cannot use its model (Ollama unreachable or model missing)

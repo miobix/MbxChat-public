@@ -212,6 +212,8 @@ errors reported in the chat, and the time of the last completed Telegram long po
   Alertmanager sends it to the allowed Telegram chat through the Bot API, which works while the bot is
   down. Measured: the alert arrives 83 to 88 s after stopping the bot, the "resolved" message
   about 60 s after starting it.
+- **Alert `ModelDown`:** Ollama is unreachable or lacks the bot's models for 2 minutes. `/health`
+  stays `ok` then, so `BotDown` does not cover it.
 - **The rule has unit tests:** `promtool test rules` checks stopped, stalled and healthy
   series in CI; raising the threshold makes the test fail.
 

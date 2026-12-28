@@ -155,14 +155,15 @@ services:
           receiver: telegram
           group_wait: 10s
           group_interval: 1m
-          repeat_interval: 4h
+          group_by: [alertname]
+          repeat_interval: 8760h  # one message per outage, plus "resolved"
         receivers:
           - name: telegram
             telegram_configs:
               - bot_token: "$$TELEGRAM_BOT_TOKEN"
                 chat_id: $$TELEGRAM_ALLOWED_USER_ID
         EOF
-        exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager --cluster.listen-address=
+        exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager --data.retention=8760h --cluster.listen-address=
     restart: unless-stopped
     logging: *logging
 
