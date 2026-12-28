@@ -30,6 +30,10 @@ def parse(text: str, pending: bool = False) -> list[dict]:
     return items
 
 
+def spaced(s: str) -> str:
+    return re.sub(r"[.?!,]", "", s)
+
+
 def fixes(errors: str) -> list[list[str]]:
     """Each labeled fix as its accepted spellings: '끝나지 → 끝내지 (or 마무리하지): why' → ['끝내지', '마무리하지']."""
     out = []
@@ -51,7 +55,11 @@ def corrected_ok(item: dict, out: dict) -> bool:
         return False
     if item["verdict"] == "correct":
         return bare(out["corrected"]) == bare(item["answer"])
-    return all(any(bare(a) in bare(out["corrected"]) for a in alts) for alts in fixes(item["errors"]))
+    wrongs = [p.split("→")[0] for p in item["errors"].split(";") if "→" in p]
+    # a fix that only moves spaces is invisible once they are stripped
+    return all(any(norm(a) in norm(out["corrected"]) for a in alts)
+               for wrong, alts in zip(wrongs, fixes(item["errors"]))
+               for norm in [spaced if bare(wrong) == bare(alts[0]) else bare])
 
 
 def summary(model: str, items: list[dict], outs: list[dict]) -> dict:

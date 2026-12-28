@@ -75,3 +75,5 @@ Never committed. MbxRead terms reload with `python -m mbxchat.importer` on the h
 
 If MbxRead is unreachable the import is skipped and existing terms are kept. Tests use synthetic
 rows only.
+
+`evals/probe_set.md`: written for the purpose (unit 16), no real practice data; awaiting proofreading.
