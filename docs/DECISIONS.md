@@ -357,3 +357,4 @@ Checked with the `hardening-pass` skill, every area listed, including the ones w
 - **Found:** the Ollama container stopped on 2026-12-06 and stayed off (`unless-stopped`); a capture failed on 2026-12-28 while `/health` said `ok` and no alert fired.
 - **`ModelDown`** on a new gauge `mbxchat_ollama_up`, probed at scrape time. It also requires the models to be listed, because an empty Ollama on the same port answers too.
 - **Left out of `/health`:** the Docker healthcheck would mark the bot unhealthy for a fault a restart of the bot cannot fix.
+- **Alerts are sent once** (user), for `BotDown` too; they repeated every 4 h. Grouped by alert name, so one alert joining does not resend the other.
